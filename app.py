@@ -8,7 +8,13 @@ st.title("🎬 YouTube Video Summarizer")
 
 # ---------- Configuration (sidebar) ----------
 st.sidebar.header("⚙️ Configuration")
-api_key = st.sidebar.text_input("Enter your Groq API key", type="password")
+
+# The API key is stored safely in Streamlit "Secrets", not in the code
+try:
+    api_key = st.secrets["GROQ_API_KEY"]
+except Exception:
+    st.error("Groq API key is missing. Add GROQ_API_KEY in the app's Secrets settings.")
+    st.stop()
 
 
 @st.cache_data
@@ -19,14 +25,12 @@ def get_models(key):
 
 
 models = []
-if api_key:
-    try:
-        models = get_models(api_key)
-    except Exception:
-        st.sidebar.error("Could not load models. Check your API key.")
+try:
+    models = get_models(api_key)
+except Exception:
+    st.sidebar.error("Could not load models. Check the API key in Secrets.")
 default = models.index("openai/gpt-oss-20b") if "openai/gpt-oss-20b" in models else 0
 model = st.sidebar.selectbox("Model", models, index=default)
-st.sidebar.markdown("Get a free key at [console.groq.com/keys](https://console.groq.com/keys)")
 
 
 # ---------- Helper functions ----------
@@ -57,9 +61,6 @@ url = st.text_input("Paste a YouTube link")
 pasted = st.text_area("...or paste a transcript here", height=150)
 
 if st.button("Summarize"):
-    if not api_key:
-        st.error("Please enter your Groq API key in the sidebar.")
-        st.stop()
     try:
         if pasted.strip():
             text = pasted
