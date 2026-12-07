@@ -9,7 +9,23 @@ st.title("🎬 YouTube Video Summarizer")
 # ---------- Configuration (sidebar) ----------
 st.sidebar.header("⚙️ Configuration")
 api_key = st.sidebar.text_input("Enter your Groq API key", type="password")
-model = st.sidebar.selectbox("Model", ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"])
+
+
+@st.cache_data
+def get_models(key):
+    all_models = Groq(api_key=key).models.list().data
+    skip = ["whisper", "tts", "orpheus", "guard"]
+    return sorted(m.id for m in all_models if not any(word in m.id for word in skip))
+
+
+models = []
+if api_key:
+    try:
+        models = get_models(api_key)
+    except Exception:
+        st.sidebar.error("Could not load models. Check your API key.")
+default = models.index("openai/gpt-oss-20b") if "openai/gpt-oss-20b" in models else 0
+model = st.sidebar.selectbox("Model", models, index=default)
 st.sidebar.markdown("Get a free key at [console.groq.com/keys](https://console.groq.com/keys)")
 
 
